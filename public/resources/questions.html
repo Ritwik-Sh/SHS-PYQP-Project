@@ -641,6 +641,30 @@
             display: block;
         }
 
+        .results-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .review-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--secondary);
+            border-radius: 8px;
+            background: rgba(146, 30, 28, 0.12);
+            font-size: 0.85rem;
+        }
+
+        .review-banner.show {
+            display: flex;
+        }
+
         .results h2 {
             font-size: 2rem;
             font-weight: 400;
@@ -979,6 +1003,11 @@
             <div class="progress-fill" id="progressBar"></div>
         </div>
 
+        <div class="review-banner" id="reviewBanner">
+            <span id="reviewBannerText">Reviewing mistakes</span>
+            <button onclick="exitReview()"><i class="fa-solid fa-xmark"></i> Exit Review</button>
+        </div>
+
         <div class="quiz-card" id="quizCard">
             <div class="question-number" id="questionNumber">
                 <span id="questionNumberText">Question 1</span>
@@ -1030,7 +1059,10 @@
                     <div class="stat-value" id="finalIncorrect">0</div>
                 </div>
             </div>
-            <button class="btn-primary" onclick="restartQuiz()">Restart Quiz</button>
+            <div class="results-actions">
+                <button id="reviewMistakesBtn" onclick="reviewMistakes()"><i class="fa-solid fa-circle-xmark"></i> Review Mistakes</button>
+                <button class="btn-primary" onclick="restartQuiz()">Restart Quiz</button>
+            </div>
         </div>
         </div><!-- end .container -->
 
@@ -1076,6 +1108,8 @@
         let topic = 'default';
         let shuffleEnabled = false;
         let navigationOrder = [];
+        let reviewMode = false;
+        let savedNavigationOrder = [];
 
         // Keyboard navigation
         document.addEventListener('keydown', (e) => {
@@ -1091,6 +1125,13 @@
             	e.preventDefault();
 				printQuiz();
 				return;
+            }
+
+            // Toggle All Questions with Ctrl+Shift+A
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+                e.preventDefault();
+                toggleMenu();
+                return;
             }
 
             // Escape dismisses the search sidebar from anywhere
@@ -1121,6 +1162,9 @@
                 }
                 return;
             }
+
+            // Ignore remaining modifier combos so they don't trigger quiz keys
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
 
             // Prevent default for navigation keys
             if (['ArrowLeft', 'ArrowRight', 'Enter', ' ', '1', '2', '3', '4', 'a', 'b', 'c', 'd'].includes(e.key)) {
@@ -1245,6 +1289,9 @@
                 userAnswers = {};
                 correctCount = 0;
                 incorrectCount = 0;
+                reviewMode = false;
+                document.getElementById('reviewBanner').classList.remove('show');
+                navigationOrder = questions.map((_, index) => index);
                 if (shuffleEnabled) {
                     buildShuffledNavigationOrder();
                 }
@@ -1299,6 +1346,18 @@
             }
         }
 
+        // Shortcut labels per OS: macOS uses ⌘ / ⇧, Windows and Linux use Ctrl / Shift
+        const IS_MAC = /Mac|iPhone|iPad|iPod/i.test(
+            (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent
+        );
+
+        function shortcutHTML(key, withShift = false) {
+            if (IS_MAC) {
+                return `<kbd>⌘${withShift ? '⇧' : ''}${key}</kbd>`;
+            }
+            return `<kbd>Ctrl</kbd>+${withShift ? '<kbd>Shift</kbd>+' : ''}<kbd>${key}</kbd>`;
+        }
+
         function loadQuestion() {
             if (questions.length === 0) return;
 
@@ -1329,10 +1388,11 @@
 
             // Update keyboard hint
             const keyboardHint = document.getElementById('keyboardHint');
+            const globalShortcuts = ` • ${shortcutHTML('F')} Find • ${shortcutHTML('P')} Print • ${shortcutHTML('A', true)} All Questions`;
             if (isFIB || isPassageFib) {
-                keyboardHint.innerHTML = '<kbd><i class="fa-solid fa-arrow-left"></i></kbd> Previous • <kbd><i class="fa-solid fa-arrow-right"></i></kbd> Next • <kbd>Enter</kbd> Submit';
+                keyboardHint.innerHTML = '<kbd><i class="fa-solid fa-arrow-left"></i></kbd> Previous • <kbd><i class="fa-solid fa-arrow-right"></i></kbd> Next • <kbd>Enter</kbd> Submit' + globalShortcuts;
             } else {
-                keyboardHint.innerHTML = '<kbd>1-4</kbd> or <kbd>A-D</kbd> Select • <kbd><i class="fa-solid fa-arrow-left"></i></kbd> Prev • <kbd><i class="fa-solid fa-arrow-right"></i></kbd> Next • <kbd>Enter</kbd> Submit';
+                keyboardHint.innerHTML = '<kbd>1-4</kbd> or <kbd>A-D</kbd> Select • <kbd><i class="fa-solid fa-arrow-left"></i></kbd> Prev • <kbd><i class="fa-solid fa-arrow-right"></i></kbd> Next • <kbd>Enter</kbd> Submit' + globalShortcuts;
             }
 
             if (isPassageFib) {
@@ -1557,6 +1617,7 @@
 
             selectedAnswer = null;
             updateProgress();
+            if (reviewMode) updateReviewBanner();
 
             if (window.Prism) {
                 Prism.highlightAll();
@@ -1681,9 +1742,7 @@
 
             updateStats();
             saveProgress();
-            if (shuffleEnabled) {
-                buildShuffledNavigationOrder();
-            }
+            updateProgress();
 
             const explanation = document.getElementById('explanation');
             // Show explanation only if it exists and is not empty
@@ -1717,39 +1776,27 @@
             return shuffled;
         }
 
-        function buildShuffledNavigationOrder(firstUnansweredIndex = null) {
-            const answered = [];
-            const unanswered = [];
+        // Order: solved questions (in original order) -> current question -> remaining
+        // unsolved questions (random). Built once when shuffle is turned on and kept
+        // unchanged until shuffle is turned off.
+        function buildShuffledNavigationOrder() {
+            const solvedBefore = [];
+            const unsolved = [];
 
             questions.forEach((_, index) => {
-                (userAnswers.hasOwnProperty(index) ? answered : unanswered).push(index);
+                if (index === currentQuestionIndex) return;
+                (userAnswers.hasOwnProperty(index) ? solvedBefore : unsolved).push(index);
             });
 
-            const shuffledUnanswered = shuffleArray(unanswered);
-            if (firstUnansweredIndex !== null) {
-                const preferredPosition = shuffledUnanswered.indexOf(firstUnansweredIndex);
-                if (preferredPosition > 0) {
-                    shuffledUnanswered.splice(preferredPosition, 1);
-                    shuffledUnanswered.unshift(firstUnansweredIndex);
-                }
-            }
-
-            navigationOrder = [...shuffleArray(answered), ...shuffledUnanswered];
-            return answered.length;
+            navigationOrder = [...solvedBefore, currentQuestionIndex, ...shuffleArray(unsolved)];
         }
 
         function toggleShuffle() {
+            if (reviewMode) exitReview(false);
             shuffleEnabled = !shuffleEnabled;
 
             if (shuffleEnabled) {
-                const currentIsUnanswered = !userAnswers.hasOwnProperty(currentQuestionIndex);
-                const answeredCount = buildShuffledNavigationOrder(
-                    currentIsUnanswered ? currentQuestionIndex : null
-                );
-                const firstUnansweredIndex = navigationOrder[answeredCount];
-                if (firstUnansweredIndex !== undefined) {
-                    currentQuestionIndex = firstUnansweredIndex;
-                }
+                buildShuffledNavigationOrder();
             } else {
                 navigationOrder = questions.map((_, index) => index);
             }
@@ -1767,6 +1814,8 @@
                 currentQuestionIndex = navigationOrder[navigationPosition + 1];
                 saveProgress();
                 loadQuestion();
+            } else if (reviewMode) {
+                exitReview(true);
             } else if (Object.keys(userAnswers).length === questions.length) {
                 showResults();
             }
@@ -1795,12 +1844,15 @@
         }
 
         function updateProgress() {
-            const progress = ((getNavigationPosition() + 1) / questions.length) * 100;
+            const solved = Object.keys(userAnswers).length;
+            const progress = questions.length ? (solved / questions.length) * 100 : 0;
             document.getElementById('progressBar').style.width = progress + '%';
         }
 
-        function showResults() {
+        function showResults(celebrate = true) {
             document.getElementById('quizCard').style.display = 'none';
+            document.getElementById('reviewMistakesBtn').style.display =
+                questions.some((_, i) => userAnswers.hasOwnProperty(i) && !isAnswerCorrect(i)) ? '' : 'none';
             document.getElementById('results').classList.add('show');
 
             const percentage = Math.round((correctCount / questions.length) * 100);
@@ -1810,13 +1862,80 @@
             document.getElementById('finalIncorrect').textContent = incorrectCount;
             document.getElementById('percentage').textContent = percentage + '%';
 
-            if (typeof confetti !== 'undefined') {
+            if (celebrate && typeof confetti !== 'undefined') {
                 confetti({
                     particleCount: 250,
                     spread: 120,
                     scalar: 2,
                     origin: { y: 0.6 }
                 });
+            }
+        }
+
+        function isAnswerCorrect(index) {
+            const question = questions[index];
+            const answer = userAnswers[index];
+            if (answer === undefined) return false;
+
+            if (question.type === 'passageFib') {
+                if (!answer || !question.answer) return false;
+                return Object.keys(question.answer).every(key => {
+                    if (key === '0') return true; // example blank
+                    const correctVal = question.answer[key];
+                    const userVal = answer[key];
+                    if (!userVal || !correctVal) return false;
+                    return Array.isArray(correctVal)
+                        ? correctVal.some(ans => normalizeAnswer(ans) === normalizeAnswer(userVal))
+                        : normalizeAnswer(correctVal) === normalizeAnswer(userVal);
+                });
+            }
+            if (question.type === 'fib') {
+                return Array.isArray(question.answer)
+                    ? question.answer.some(ans => normalizeAnswer(ans) === normalizeAnswer(answer))
+                    : normalizeAnswer(question.answer) === normalizeAnswer(answer);
+            }
+            return answer === question.answer;
+        }
+
+        function updateReviewBanner() {
+            const position = getNavigationPosition() + 1;
+            document.getElementById('reviewBannerText').textContent =
+                `Reviewing mistakes (${position} of ${navigationOrder.length})`;
+        }
+
+        function reviewMistakes() {
+            const mistakes = [];
+            questions.forEach((_, index) => {
+                if (userAnswers.hasOwnProperty(index) && !isAnswerCorrect(index)) mistakes.push(index);
+            });
+            if (mistakes.length === 0) return;
+
+            if (!reviewMode) savedNavigationOrder = navigationOrder;
+            reviewMode = true;
+            navigationOrder = mistakes;
+            currentQuestionIndex = mistakes[0];
+
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('quizCard').style.display = 'block';
+            document.getElementById('reviewBanner').classList.add('show');
+            saveProgress();
+            loadQuestion();
+            updateQuestionGrid();
+            updateReviewBanner();
+        }
+
+        // showAfter = true -> go back to the results screen; false -> stay in the quiz
+        function exitReview(showAfter = false) {
+            if (!reviewMode) return;
+            reviewMode = false;
+            navigationOrder = savedNavigationOrder;
+            document.getElementById('reviewBanner').classList.remove('show');
+
+            if (showAfter) {
+                showResults(false);
+            } else {
+                loadQuestion();
+                updateQuestionGrid();
             }
         }
 
@@ -1878,6 +1997,7 @@
                 }
 
                 item.onclick = () => {
+                    if (reviewMode && !navigationOrder.includes(index)) exitReview(false);
                     currentQuestionIndex = index;
                     saveProgress();
                     loadQuestion();
@@ -2163,6 +2283,7 @@
                 `;
 
                 item.addEventListener('click', () => {
+                    if (reviewMode && !navigationOrder.includes(index)) exitReview(false);
                     currentQuestionIndex = index;
                     saveProgress();
                     loadQuestion();
