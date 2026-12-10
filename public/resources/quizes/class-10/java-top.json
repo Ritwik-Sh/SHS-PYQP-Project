@@ -781,5 +781,16 @@
 		"options": ["_myVar", "2ndVar", "$amount", "varName"],
 		"answer": 1,
 		"source": "ICSE 2026"
+	},
+	{
+		"question": "Set I\n```java\nint a = 10;\na = a + 2.5;\n```\n\nSet II\n```java\nint a = 10;\na += 2.5;\n```\n\nWhich of the following is correct?",
+		"options": [
+			"Both sets result in a compilation error.",
+			"Both sets compile successfully and produce the same value of a.",
+			"Only Set I compiles successfully.",
+			"Only Set II compiles successfully."
+		],
+		"answer": 3,
+		"explanation": "In Set I, adding a double value to an int produces a double, which cannot be assigned to an int without an explicit cast. Compound assignment in Set II implicitly casts the result back to int, so it compiles and sets a to 12."
 	}
 ]
