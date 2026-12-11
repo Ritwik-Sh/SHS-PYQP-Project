@@ -706,7 +706,7 @@
     "source": "ICSE 2026"
   },
   {
-    "question": "In the following method prototype to accept a character, an integer and return YES or NO, fill in the blank to complete the method prototype.\n```public ___ someMethod(char ch, int n)```",
+    "question": "In the following method prototype to accept a character and an integer and return YES or NO, fill in the blank to complete the method prototype.\n```public ___ someMethod(char ch, int n)```",
     "options": ["void", "String", "boolean", "int"],
     "answer": 1,
     "source": "ICSE 2026"
