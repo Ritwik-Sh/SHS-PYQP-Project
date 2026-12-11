@@ -254,7 +254,7 @@
     "answer": 2
   },
   {
-    "question": "Predict the output\n```java\npublic class Solution{\n       public static void main(String[] args){\n                     byte x = 127;\n                     x++;\n                     x++;\n                     System.out.print(x);\n       }\n}\n```",
+    "question": "Predict the output\n```java\npublic class Solution{\n\tpublic static void main(String[] args){\n\t\tbyte x = 127;\n\t\tx++;\n\t\tx++;\n\t\tSystem.out.print(x);\n\t}\n}\n```",
     "explanation": "Range of byte data in java is -128 to 127. But the byte data type in java is cyclic in nature.",
     "options": ["-127", "127", "129", "Error"],
     "answer": 0
@@ -266,7 +266,7 @@
     "answer": 3
   },
   {
-    "question": "Predict the output of the following code snippet.\n```java\nfor(i = 1; i < 6; i++)\n\\tif(i > 3) continue;\nSystem.out.print(i);\n```",
+    "question": "Predict the output of the following code snippet.\n```java\nfor(i = 1; i < 6; i++)\n\tif(i > 3) continue;\nSystem.out.print(i);\n```",
     "explanation": "Since, the loop runs till 6, the value of i is 6.",
     "options": ["123", "4", "6", "Error"],
     "answer": 2
