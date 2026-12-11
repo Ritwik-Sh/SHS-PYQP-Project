@@ -792,5 +792,94 @@
 		],
 		"answer": 3,
 		"explanation": "In Set I, adding a double value to an int produces a double, which cannot be assigned to an int without an explicit cast. Compound assignment in Set II implicitly casts the result back to int, so it compiles and sets a to 12."
-	}
+	},
+	[
+  {
+    "question": "Predict the output\n```java\nchar c = 'A';\nc += 2;\nSystem.out.print(c + 1);\n```",
+    "explanation": "c becomes 'C' (67). In the expression c + 1, the char is promoted to int, so the result is the int 68, not a character.",
+    "options": [
+      "D",
+      "68",
+      "C1",
+      "Compilation Error"
+    ],
+    "answer": 1
+  },
+  {
+    "question": "What is the output of the following statement?\n```java\nSystem.out.print(Math.abs(Integer.MIN_VALUE));\n```",
+    "explanation": "The int range is -2147483648 to 2147483647. +2147483648 cannot be represented, so it overflows back to the same negative value.",
+    "options": [
+      "2147483648",
+      "-2147483648",
+      "0",
+      "Compilation Error"
+    ],
+    "answer": 1
+  },
+  {
+    "question": "What is the output of the following statement?\n```java\nSystem.out.print(Math.ceil(-0.5));\n```",
+    "explanation": "Math.ceil returns a double. For values between -1 and 0 the result is negative zero, which prints as -0.0.",
+    "options": [
+      "0.0",
+      "-0.0",
+      "-1.0",
+      "0"
+    ],
+    "answer": 1
+  },
+  {
+    "question": "What is the output of the following statement?\n```java\nSystem.out.print(Math.round(-2.5));\n```",
+    "explanation": "Math.round rounds halves towards positive infinity (floor(x + 0.5)), so -2.5 becomes -2. Since the argument is a double, the return type is long, so no decimal point is printed.",
+    "options": [
+      "-3",
+      "-2",
+      "-2.0",
+      "-2.5"
+    ],
+    "answer": 1
+  },
+  {
+    "question": "Predict the output\n```java\nSystem.out.print('a' + 1 + \"b\");\n```",
+    "explanation": "'a' + 1 is evaluated first as int arithmetic (97 + 1 = 98). Then 98 is concatenated with \"b\", giving \"98b\".",
+    "options": [
+      "ab",
+      "98b",
+      "abb",
+      "Compilation Error"
+    ],
+    "answer": 1
+  },
+  {
+    "question": "What happens when the following code is compiled?\n```java\nclass Box {\n    int w;\n    Box(int w) { this.w = w; }\n}\n// in main\nBox b = new Box();\n```",
+    "explanation": "The compiler provides a default constructor only if the class has no constructor at all. Since Box defines a parameterized constructor, no default one exists and new Box() fails to compile.",
+    "options": [
+      "Creates an object with w = 0",
+      "Runtime Error",
+      "Compilation Error",
+      "Creates an object with w = null"
+    ],
+    "answer": 2
+  },
+  {
+    "question": "What is the output of the following statement?\n```java\nSystem.out.print(5 / 0.0);\n```",
+    "explanation": "Dividing an int by 0 throws ArithmeticException, but floating-point division by zero does not. Here 0.0 is a double, so the result is Infinity.",
+    "options": [
+      "ArithmeticException",
+      "Infinity",
+      "0.0",
+      "Compilation Error"
+    ],
+    "answer": 1
+  },
+  {
+    "question": "Assertion: A static method cannot directly access non-static instance variables of its class.\nReason: A static method belongs to the class and is not associated with any particular object.",
+    "explanation": "Instance variables exist per object. A static method has no 'this' reference, so it doesn't know which object's variable to use. The reason correctly explains the assertion.",
+    "options": [
+      "Both Assertion and Reason are true and Reason is the correct explanation of Assertion",
+      "Both Assertion and Reason are true and Reason is not the correct explanation of Assertion",
+      "Assertion is true and Reason is false",
+      "Assertion is false and Reason is true"
+    "answer": 0
+  }
+	]
 ]
