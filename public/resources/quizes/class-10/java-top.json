@@ -708,7 +708,7 @@
   {
     "question": "In the following method prototype to accept a character and an integer and return YES or NO, fill in the blank to complete the method prototype.\n```public ___ someMethod(char ch, int n)```",
     "options": ["void", "String", "boolean", "int"],
-    "answer": 1,
+    "answer": [1, 2],
     "source": "ICSE 2026"
   },
   {
@@ -785,5 +785,11 @@
       "Assertion is false and Reason is true"
     ],
     "answer": 0
+  },
+  {
+    "question": "Predict the value of a in this initialization.\n```java`nint a = 1;\na+=Math.random()*2;",
+    "options": ["1", "2", "Either A or B", "Error"],
+    "answer": 2,
+    "explanation": "+= operator is compiles `name += value` where name is of datatype 'datatype' by doing `name = (datatype) (name+value)`"
   }
 ]

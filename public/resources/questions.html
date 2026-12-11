@@ -1327,6 +1327,15 @@
             ;
         }
 
+        // MCQ answers may be a single option index or an array of accepted indices
+        function mcqAnswerList(question) {
+            return Array.isArray(question.answer) ? question.answer : [question.answer];
+        }
+
+        function isMcqCorrectIndex(question, index) {
+            return mcqAnswerList(question).includes(index);
+        }
+
         function normalizeAnswer(answer) {
             if (!answer) return '';
             return answer.toString().trim().toLowerCase();
@@ -1572,10 +1581,10 @@
 
                     if (isAnswered) {
                         optionDiv.classList.add('disabled');
-                        if (index === question.answer) {
+                        if (isMcqCorrectIndex(question, index)) {
                             optionDiv.classList.add('correct');
                         }
-                        if (index === userAnswers[currentQuestionIndex] && index !== question.answer) {
+                        if (index === userAnswers[currentQuestionIndex] && !isMcqCorrectIndex(question, index)) {
                             optionDiv.classList.add('incorrect');
                         }
                     }
@@ -1730,12 +1739,14 @@
                 userAnswers[currentQuestionIndex] = selectedAnswer;
                 options.forEach(opt => opt.classList.add('disabled'));
 
-                if (selectedAnswer === question.answer) {
+                if (isMcqCorrectIndex(question, selectedAnswer)) {
                     options[selectedAnswer].classList.add('correct');
                     correctCount++;
                 } else {
                     options[selectedAnswer].classList.add('incorrect');
-                    options[question.answer].classList.add('correct');
+                    mcqAnswerList(question).forEach(i => {
+                        if (options[i]) options[i].classList.add('correct');
+                    });
                     incorrectCount++;
                 }
             }
@@ -1895,7 +1906,7 @@
                     ? question.answer.some(ans => normalizeAnswer(ans) === normalizeAnswer(answer))
                     : normalizeAnswer(question.answer) === normalizeAnswer(answer);
             }
-            return answer === question.answer;
+            return isMcqCorrectIndex(question, answer);
         }
 
         function updateReviewBanner() {
@@ -2101,7 +2112,7 @@
                             ? question.answer.some(ans => normalizeAnswer(ans) === normalizeAnswer(userAnswers[index]))
                             : normalizeAnswer(question.answer) === normalizeAnswer(userAnswers[index]);
                     } else {
-                        isCorrect = userAnswers[index] === question.answer;
+                        isCorrect = isMcqCorrectIndex(question, userAnswers[index]);
                     }
 
                     item.classList.add(isCorrect ? 'correct' : 'incorrect');
@@ -2159,7 +2170,7 @@
                             ? question.answer.some(ans => normalizeAnswer(ans) === normalizeAnswer(userAnswers[index]))
                             : normalizeAnswer(question.answer) === normalizeAnswer(userAnswers[index]);
                     } else {
-                        isCorrect = userAnswers[index] === question.answer;
+                        isCorrect = isMcqCorrectIndex(question, userAnswers[index]);
                     }
 
                     item.classList.add(isCorrect ? 'correct' : 'incorrect');
