@@ -553,13 +553,13 @@
             backdrop-filter: blur(10px);
             z-index: 1000;
             overflow-y: auto;
-            overscroll-behavior: contain;
-            transition: bottom 0.3s ease;
+            transition: all 0.1s ease;
         }
 
         .menu-overlay.active {
             display: block;
             bottom: 0;
+            transition: all 0.1s ease;
         }
 
         .menu-content {
@@ -1956,118 +1956,8 @@
         }
 
         function toggleMenu() {
-            const overlay = document.getElementById('menuOverlay');
-            overlay.classList.toggle('active');
-            lastMenuToggle = Date.now();
-            if (overlay.classList.contains('active')) overlay.scrollTop = 0;
+            document.getElementById('menuOverlay').classList.toggle('active');
         }
-
-        // ── Scroll gestures for the All Questions overlay ───────────────────
-        // Scroll down (at the end of the grid) -> slides the overlay up/closed.
-        // Keep scrolling up past the top of the quiz page -> pulls the overlay down.
-        let lastMenuToggle = 0;
-        const GESTURE_GAP_MS = 150;     // a pause longer than this starts a new gesture
-        const MENU_COOLDOWN_MS = 700;   // ignore momentum right after opening/closing
-        const CLOSE_THRESHOLD = 80;     // px of extra scroll needed to close
-        const OPEN_THRESHOLD = 200;     // px of extra scroll past the top needed to open
-
-        function isMenuOpen() {
-            return document.getElementById('menuOverlay').classList.contains('active');
-        }
-
-        function menuAtBottom() {
-            const el = document.getElementById('menuOverlay');
-            return el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
-        }
-
-        // True if the element (or an ancestor) is an inner scroller that can still scroll up
-        function innerCanScrollUp(el) {
-            while (el && el !== document.body && el !== document.documentElement) {
-                const overflowY = getComputedStyle(el).overflowY;
-                if ((overflowY === 'auto' || overflowY === 'scroll') &&
-                    el.scrollHeight > el.clientHeight && el.scrollTop > 0) {
-                    return true;
-                }
-                el = el.parentElement;
-            }
-            return false;
-        }
-
-        (function initMenuScrollGestures() {
-            const overlay = document.getElementById('menuOverlay');
-
-            // --- Close: wheel (mouse / trackpad) ---
-            let closeLastWheel = 0, closeStartedAtBottom = false, closeAccum = 0;
-            overlay.addEventListener('wheel', (e) => {
-                if (e.ctrlKey) return; // pinch-zoom
-                const now = Date.now();
-                if (now - closeLastWheel > GESTURE_GAP_MS) {
-                    closeStartedAtBottom = menuAtBottom();
-                    closeAccum = 0;
-                }
-                closeLastWheel = now;
-
-                if (e.deltaY > 0 && closeStartedAtBottom && menuAtBottom() &&
-                    now - lastMenuToggle > MENU_COOLDOWN_MS) {
-                    closeAccum += e.deltaY;
-                    if (closeAccum >= CLOSE_THRESHOLD) {
-                        closeAccum = 0;
-                        toggleMenu();
-                    }
-                } else if (e.deltaY < 0) {
-                    closeAccum = 0;
-                }
-            }, { passive: true });
-
-            // --- Close: touch (swipe up at the end of the grid) ---
-            let touchStartY = 0, touchStartedAtBottom = false;
-            overlay.addEventListener('touchstart', (e) => {
-                touchStartY = e.touches[0].clientY;
-                touchStartedAtBottom = menuAtBottom();
-            }, { passive: true });
-            overlay.addEventListener('touchmove', (e) => {
-                const dy = touchStartY - e.touches[0].clientY; // > 0 = finger moving up = scrolling down
-                if (touchStartedAtBottom && menuAtBottom() && dy > CLOSE_THRESHOLD &&
-                    Date.now() - lastMenuToggle > MENU_COOLDOWN_MS) {
-                    toggleMenu();
-                }
-            }, { passive: true });
-
-            // --- Open: wheel on the main page, past the top ---
-            let openLastWheel = 0, openAccum = 0;
-            window.addEventListener('wheel', (e) => {
-                if (isMenuOpen() || e.ctrlKey) return;
-                const now = Date.now();
-                if (now - openLastWheel > 200) openAccum = 0;
-                openLastWheel = now;
-
-                const atTop = window.scrollY <= 0;
-                if (e.deltaY < 0 && atTop && !innerCanScrollUp(e.target) &&
-                    now - lastMenuToggle > MENU_COOLDOWN_MS) {
-                    openAccum += -e.deltaY;
-                    if (openAccum >= OPEN_THRESHOLD) {
-                        openAccum = 0;
-                        toggleMenu();
-                    }
-                } else {
-                    openAccum = 0;
-                }
-            }, { passive: true });
-
-            // --- Open: touch pull-down on the main page ---
-            let pullOriginY = null;
-            window.addEventListener('touchstart', () => { pullOriginY = null; }, { passive: true });
-            window.addEventListener('touchmove', (e) => {
-                if (isMenuOpen()) return;
-                if (window.scrollY > 0 || innerCanScrollUp(e.target)) { pullOriginY = null; return; }
-                const y = e.touches[0].clientY;
-                if (pullOriginY === null) { pullOriginY = y; return; }
-                if (y - pullOriginY > 120 && Date.now() - lastMenuToggle > MENU_COOLDOWN_MS) {
-                    pullOriginY = null;
-                    toggleMenu();
-                }
-            }, { passive: true });
-        })();
 
         function initQuestionGrid() {
             const grid = document.getElementById('questionGrid');
