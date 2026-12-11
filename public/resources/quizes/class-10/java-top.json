@@ -879,6 +879,7 @@
       "Both Assertion and Reason are true and Reason is not the correct explanation of Assertion",
       "Assertion is true and Reason is false",
       "Assertion is false and Reason is true"
+    ],
     "answer": 0
   }
 	]
