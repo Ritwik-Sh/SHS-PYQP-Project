@@ -1844,8 +1844,9 @@
         }
 
         function updateProgress() {
-            const solved = Object.keys(userAnswers).length;
-            const progress = questions.length ? (solved / questions.length) * 100 : 0;
+            // Progress follows the position in the active order (shuffled, normal or review)
+            const total = navigationOrder.length || questions.length;
+            const progress = total ? ((getNavigationPosition() + 1) / total) * 100 : 0;
             document.getElementById('progressBar').style.width = progress + '%';
         }
 
