@@ -787,7 +787,7 @@
     "answer": 0
   },
   {
-    "question": "Predict the value of a in this initialization.\n```java`nint a = 1;\na+=Math.random()*2;",
+    "question": "Predict the value of a in this initialization.\n```java\nint a = 1;\na+=Math.random()*2;\n```",
     "options": ["1", "2", "Either A or B", "Error"],
     "answer": 2,
     "explanation": "+= operator is compiles `name += value` where name is of datatype 'datatype' by doing `name = (datatype) (name+value)`"
